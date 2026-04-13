@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Кроссворд 4×4 — Вопросы сбоку</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(145deg, #bdd4e8 0%, #9bb8d4 100%);
+            font-family: 'Segoe UI', 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .game-wrapper {
+            max-width: 900px;
+            width: 100%;
+            background: #fff6e8;
+            border-radius: 56px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+            padding: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            justify-content: center;
+        }
+        .grid-area {
+            flex: 0 0 auto;
+        }
+        .grid-4x4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            background-color: #ecd9b4;
+            padding: 16px;
+            border-radius: 48px;
+            box-shadow: inset 0 0 0 2px #fef0da, 0 8px 18px rgba(0,0,0,0.1);
+            width: 280px;
+        }
+        .cell {
+            background-color: #fff2df;
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3d2b1a;
+            box-shadow: 0 6px 0 #c2a36e;
+            cursor: pointer;
+            transition: 0.05s linear;
+            aspect-ratio: 1 / 1;
+        }
+        .cell:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #c2a36e;
+        }
+        .question-area {
+            flex: 1;
+            min-width: 260px;
+            background: #fff0db;
+            border-radius: 48px;
+            padding: 20px;
+            box-shadow: inset 0 1px 4px #fff8, 0 5px 12px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            border-bottom: 2px dashed #ffbc6e;
+            padding-bottom: 10px;
+        }
+        .question-num {
+            background: #ffaa44;
+            padding: 4px 16px;
+            border-radius: 60px;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .show-answer-btn {
+            background: #8bb5c9;
+            border: none;
+            font-family: inherit;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.1s;
+            color: white;
+            font-size: 0.85rem;
+        }
+        .show-answer-btn:active {
+            transform: scale(0.96);
+        }
+        .question-text {
+            font-size: 0.95rem;
+            line-height: 1.45;
+            background: #fffcf5;
+            padding: 14px 18px;
+            border-radius: 32px;
+            color: #1f3e48;
+            margin-bottom: 15px;
+            flex-grow: 1;
+        }
+        .answer-area {
+            background: #e7f0da;
+            border-radius: 36px;
+            padding: 10px;
+            text-align: center;
+        }
+        .hidden-answer {
+            display: none;
+        }
+        .visible-answer {
+            display: block;
+            background: #cde5bc;
+            padding: 8px;
+            border-radius: 32px;
+            margin-top: 6px;
+            font-weight: bold;
+            color: #2f6b47;
+        }
+        @media (max-width: 700px) {
+            .game-wrapper {
+                flex-direction: column;
+                align-items: center;
+            }
+            .grid-4x4 {
+                width: 100%;
+                max-width: 320px;
+            }
+            .question-area {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div style="width: 100%; display: flex; justify-content: center;">
+<div class="game-wrapper">
+    <div class="grid-area">
+        <div class="grid-4x4" id="gameGrid"></div>
+    </div>
+    <div class="question-area" id="questionPanel">
+        <div class="question-header">
+            <span class="question-num" id="selectedNum">—</span>
+            <button class="show-answer-btn" id="revealAnswerBtn">✨ Показать ответ</button>
+        </div>
+        <div class="question-text" id="questionText">
+            Нажми на любую цифру на поле слева, чтобы увидеть вопрос.
+        </div>
+        <div class="answer-area">
+            <div id="answerBlock" class="hidden-answer"></div>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+    // Вопросы (порядок: 1 август, 2 март, 3 октябрь, 4 осень, 5 ноябрь, 6 январь,
+    // 7 лето, 8 июнь, 9 зима, 10 весна, 11 декабрь, 12 сентябрь, 13 февраль, 14 апрель, 15 июль, 16 май)
+    const questions = [
+        { num: 1, text: "______ — последний месяц лета. Дни становятся короче, а ночи длиннее и прохладнее. В лесу поспели орехи и грибы — белые, подберёзовики, подосиновики. В садах собирают яблоки, груши и сливы. На огородах поспели помидоры и огурцы. Люди делают заготовки на зиму: варят варенье и солят огурцы. Птицы собираются в стаи и готовятся к отлёту. Скоро наступит осень.", answer: "август" },
+        { num: 2, text: "Пришёл ______. Люди радуются весне. Солнце светит ярче и греет сильнее. С крыш домов падает звонкая капель. На дорогах появляются большие лужи. Воробьи и синицы весело чирикают на ветках. На полях видны первые проталины — чёрная земля выглядывает из-под снега. Скоро прилетят грачи и начнут вить гнёзда. ______ открывает весну.", answer: "март" },
+        { num: 3, text: "______ — середина осени. В народе его называют «грязником» из-за частых дождей и слякоти. Листва почти вся облетела с деревьев. Дует холодный ветер, срывая последние листья. Птицы уже улетели на юг. На улице становится холодно, люди надевают пальто и куртки. В лесу тихо и пусто. В огородах убрали последние овощи. В конце этого месяца выпадает первый снег, но он быстро тает.", answer: "октябрь" },
+        { num: 4, text: "Наступила золотая ______. Листья на деревьях пожелтели, покраснели и начали опадать. Воздух стал прохладным и прозрачным. Часто идут мелкие дожди, на дорогах появляются лужи. Птицы собираются в стаи и улетают в тёплые края. Звери готовятся к ______: белка сушит грибы, медведь ищет место для берлоги. В садах и огородах собирают урожай яблок, груш, картошки и моркови. В лесу ещё можно найти грибы — опята и рыжики. Скоро наступят холода. ______ю нужно утеплять одежду.", answer: "осень" },
+        { num: 5, text: "______ — последний месяц осени. На улице морозно и сыро. Небо серое, часто идёт дождь со снегом. Дороги покрыты грязью и льдом. Листья уже все опали, деревья стоят голые. Звери в лесу сменили шубки на зимние. Медведь спит в берлоге, а ёжик — в норке. В этом месяце реки начинают покрываться тонким льдом. Скоро придёт зима. Нужно готовить тёплую одежду и санки.", answer: "ноябрь" },
+        { num: 6, text: "Пришёл ______. Это первый месяц года. На улице стоит сильный мороз. Земля укрыта белым пушистым снегом. Дети надели тёплые шубы, шапки и варежки. Ваня и Катя вышли во двор. Они лепят снеговика. Нос снеговику сделали из морковки, глаза из угольков, а вместо шапки надели старое ведро. Весело играть зимой!", answer: "январь" },
+        { num: 7, text: "Вот и наступило тёплое ______. Это самое любимое время года для детей и взрослых. Солнце печёт жарко, и дни стоят очень длинные. Небо голубое и высокое, только иногда проходят короткие дожди с грозами. После дождя на небе появляется яркая радуга. В лесу поспели душистая земляника, малина и черника. На лугах цветут колокольчики и ромашки. Ученики отдыхают на каникулах. Они купаются в речке, загорают и ходят в походы. В июле начинается сенокос. ______ дарит нам много солнца и тепла.", answer: "лето" },
+        { num: 8, text: "Наступило лето. ______ — первый летний месяц. Солнце светит ярко, и дни стоят очень длинные. В лесу поспела душистая земляника. Дети купаются в речке и загорают на пляже. На полях зацвели колокольчики и ромашки. Слышно, как кукует кукушка. В воздухе летают пушинки тополя. Ученики уже на каникулах и отдыхают после школы. В этом месяце нужно много гулять и набираться сил.", answer: "июнь" },
+        { num: 9, text: "Пришла ______. Землю укрыл пушистый белый снег, словно тёплое одеяло. Реки и озёра затянулись крепким льдом. Деревья стоят в серебристом инее. Дует холодный ветер, но солнце светит ярко. Дети очень рады ______. Они катаются на санках с горок, бегают на лыжах и коньках. Ребята лепят снеговиков и играют в снежки. В лесу медведь спит в берлоге, заяц сменил шубку на белую. Самый весёлый праздник ______ — Новый год. Дед Мороз приносит детям подарки.", answer: "зима" },
+        { num: 10, text: "Наступила долгожданная ______. Солнце поднимается выше и греет сильнее. Снег тает, бегут звонкие ручьи. На реке начинается ледоход. С крыш домов падает частая капель. На деревьях набухают почки, а потом распускаются зелёные листочки. Из тёплых стран возвращаются перелётные птицы. Грачи и скворцы вьют гнёзда. На проталинах появляются первые цветы — подснежники. Просыпаются после спячки звери. Все рады ______ теплу и солнцу. Дни становятся длиннее.", answer: "весна" },
+        { num: 11, text: "Пришёл ______ — первый месяц зимы. Земля укрыта белым снежным одеялом. Дети радуются зиме: они катаются на санках, лыжах и коньках. Мороз рисует на окнах красивые узоры. В лесу звери и птицы прячутся от холода. В конце этого месяца все готовятся к Новому году. Наряжают ёлку, вешают гирлянды и загадывают желания. Дед Мороз приносит детям подарки. Это самый весёлый и волшебный месяц.", answer: "декабрь" },
+        { num: 12, text: "Наступила осень. ______ — первый осенний месяц. Листья на деревьях начинают желтеть и краснеть. Воздух становится прохладным и чистым. Часто идут небольшие дожди. Ученики идут в школу, начинается новый учебный год. В лесу ещё можно найти грибы — опята и рыжики. Люди убирают урожай картошки и моркови. Птицы готовятся к отлёту в тёплые края. Дни становятся короче.", answer: "сентябрь" },
+        { num: 13, text: "______ — самый короткий месяц в году. В нём бывает 28 или 29 дней. В этом месяце часто дуют сильные холодные ветры и метёт позёмка. Реки покрыты толстым льдом, а на крышах висят длинные сосульки. Скоро придёт весна, но пока ещё очень холодно. В конце этого месяца мы поздравляем наших пап и дедушек с праздником — Днём защитника Отечества.", answer: "февраль" },
+        { num: 14, text: "______ называют месяцем воды. Весеннее солнце растопило снег. Побежали звонкие ручьи, зажурчали по овражкам. Ребята пускают по ручьям бумажные кораблики. На деревьях набухли почки, и скоро появятся первые зелёные листочки. Из тёплых стран возвращаются перелётные птицы. Грачи уже прилетели и ходят по полям. В лесу расцвели подснежники. Природа просыпается.", answer: "апрель" },
+        { num: 15, text: "______ — самый тёплый месяц в году. В лесу полно грибов и ягод: краснеет земляника, поспевает черника и малина. В садах созревают смородина и крыжовник. Часто бывают грозы. После дождя на небе появляется яркая радуга. Вода в реке хорошо прогревается, и все любят плавать. В этом месяце на лугах косят траву для сена. Это время сенокоса. Солнце печёт очень сильно, нужно носить панамку.", answer: "июль" },
+        { num: 16, text: "______ — самый красивый месяц весны. Всё вокруг цветёт и зеленеет. На деревьях распустились молодые листочки. В садах зацвели яблони, вишни и сирень. Воздух пахнет цветами и свежей травой. В траве стрекочут кузнечики, а над цветами летают пчёлы и бабочки. Дни стали длинными и тёплыми. Скоро наступит лето. Люди готовят грядки для посадки овощей.", answer: "май" }
+    ];
+
+    function buildGrid() {
+        const grid = document.getElementById('gameGrid');
+        grid.innerHTML = '';
+        for (let i = 1; i <= 16; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.textContent = i;
+            cell.dataset.num = i;
+            cell.addEventListener('click', () => showQuestion(i));
+            grid.appendChild(cell);
+        }
+    }
+
+    let currentNum = null;
+
+    function showQuestion(num) {
+        currentNum = num;
+        const q = questions.find(q => q.num === num);
+        if (!q) return;
+        document.getElementById('selectedNum').innerHTML = `❓ Вопрос № ${num}`;
+        let textWithPlaceholders = q.text.replace(/______/g, '<span style="background:#ffe0a3; padding:0 6px; border-radius:16px;">______</span>');
+        document.getElementById('questionText').innerHTML = textWithPlaceholders;
+        const answerBlock = document.getElementById('answerBlock');
+        answerBlock.innerHTML = '';
+        answerBlock.classList.remove('visible-answer');
+        answerBlock.classList.add('hidden-answer');
+        const revealBtn = document.getElementById('revealAnswerBtn');
+        revealBtn.disabled = false;
+        revealBtn.style.opacity = '1';
+        revealBtn.textContent = '✨ Показать ответ';
+    }
+
+    function revealAnswer() {
+        if (currentNum === null) {
+            alert('Сначала нажми на любой номер на поле!');
+            return;
+        }
+        const q = questions.find(q => q.num === currentNum);
+        if (!q) return;
+        const answerBlock = document.getElementById('answerBlock');
+        answerBlock.innerHTML = `✅ Правильный ответ: <strong style="background:#ffcd94; padding:4px 14px; border-radius:40px;">${q.answer.toUpperCase()}</strong>`;
+        answerBlock.classList.remove('hidden-answer');
+        answerBlock.classList.add('visible-answer');
+        const btn = document.getElementById('revealAnswerBtn');
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+        btn.textContent = '🔓 Ответ показан';
+    }
+
+    buildGrid();
+    document.getElementById('revealAnswerBtn').addEventListener('click', revealAnswer);
+</script>
+</body>
+</html>
